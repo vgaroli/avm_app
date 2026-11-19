@@ -37,3 +37,15 @@ body {
   height: 100%;
 }
 /* You can add global styles to this file, and also import other style files */
+
+/* Visualizador de fotos de árvores em tela cheia */
+.arvore-foto-viewer-panel {
+  .mat-mdc-dialog-container {
+    --mdc-dialog-container-shape: 0;
+    --mdc-dialog-container-color: #000;
+  }
+  .mat-mdc-dialog-surface {
+    border-radius: 0;
+    background: #000;
+  }
+}

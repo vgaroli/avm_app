@@ -122,7 +122,8 @@ service cloud.firestore {
 
     match /arvores/{arvoreId} {
       allow create: if (isDiretoria() || podeRegistrarArvoresDoRequisitante())
-        && request.resource.data.uid == request.auth.uid;
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.fotoBaseUrl is string;
       allow read: if autenticado();
 
       // uid/geoponto/precisaoGpsMetros/criadoEm são imutáveis após a criação.

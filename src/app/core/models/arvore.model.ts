@@ -38,6 +38,8 @@ export interface Arvore {
   fotos?: FotoArvore[];
   /** Campo legado (uma única foto), mantido só para leitura de docs antigos; nunca escrito por código novo. */
   fotoUrl?: string;
+  /** Foto da base/cama. Fora de `fotos[]` (não vai ao Pl@ntNet). Ausente/null em docs antigos: usar `!arvore.fotoBaseUrl`. */
+  fotoBaseUrl?: string | null;
   geoponto: GeoPoint;
   precisaoGpsMetros: number | null;
   especie: string | null;

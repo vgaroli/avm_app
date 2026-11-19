@@ -20,14 +20,50 @@
     <p class="erro">{{ erro() }}</p>
   } @else {
     <mat-card class="form-card">
-      <div class="fotos-atuais">
-        @for (foto of fotosArvore(); track foto.url) {
-          <div class="foto-item">
-            <img [src]="foto.url" [alt]="TIPO_FOTO_ARVORE_LABEL[foto.tipo]" />
-            <span class="foto-tipo">{{ TIPO_FOTO_ARVORE_LABEL[foto.tipo] }}</span>
-          </div>
+      <app-arvore-galeria [itens]="itensGaleria()" />
+
+      <section class="bloco-base" [class.pendente]="!arvore()!.fotoBaseUrl">
+        <h2>{{ arvore()!.fotoBaseUrl ? 'Foto da base da árvore' : 'Foto da base da árvore (pendente)' }}</h2>
+        @if (!arvore()!.fotoBaseUrl) {
+          <p class="orientacao">
+            Este registro ainda não tem a foto da base. Fotografe a base do tronco e o espaço ao redor onde a árvore está
+            plantada.
+          </p>
         }
-      </div>
+
+        @if (previewNovaFotoBase(); as preview) {
+          <img [src]="preview" alt="Prévia — Base da árvore" class="base-preview" />
+          <div class="base-acoes">
+            <button mat-button type="button" [disabled]="salvandoBase()" (click)="limparNovaFotoBase()">Cancelar</button>
+            <button mat-flat-button color="primary" type="button" [disabled]="salvandoBase()" (click)="salvarFotoBase()">
+              {{ salvandoBase() ? 'Salvando...' : 'Salvar foto da base' }}
+            </button>
+          </div>
+        } @else {
+          <label class="botao-base" for="input-foto-base" [class.desabilitado]="comprimindoBase()">
+            <mat-icon>photo_camera</mat-icon>
+            {{
+              comprimindoBase()
+                ? 'Processando...'
+                : arvore()!.fotoBaseUrl
+                  ? 'Substituir foto da base'
+                  : 'Tirar/selecionar foto da base'
+            }}
+          </label>
+        }
+        <input
+          id="input-foto-base"
+          type="file"
+          accept="image/*"
+          capture="environment"
+          [disabled]="comprimindoBase() || salvandoBase()"
+          (change)="selecionarFotoBase($event)"
+          hidden
+        />
+        @if (erroBase()) {
+          <p class="erro">{{ erroBase() }}</p>
+        }
+      </section>
 
       <div class="form-grid">
         <app-arvore-campos-form [formGroup]="form" />

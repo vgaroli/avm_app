@@ -49,6 +49,14 @@ h2 {
   margin: 0 0 12px 0;
 }
 
+.foto-base {
+  width: 100%;
+  max-height: 220px;
+  object-fit: cover;
+  border-radius: $border-radius;
+  display: block;
+}
+
 .fotos-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));

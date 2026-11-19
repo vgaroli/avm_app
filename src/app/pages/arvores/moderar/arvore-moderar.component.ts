@@ -21,7 +21,8 @@ import {
   TIPO_FOTO_ARVORE_LABEL,
   TipoFotoArvore,
 } from '../../../core/models/arvore.model';
-import { obterFotosArvore } from '../../../core/utils/arvore-foto.util';
+import { montarItensGaleria, obterFotosArvore } from '../../../core/utils/arvore-foto.util';
+import { ArvoreGaleriaComponent } from '../shared/arvore-galeria.component';
 import { BackButtonComponent } from '../../../shared/components/back-button.component';
 import { ArvoreCamposFormComponent, ArvoreCamposFormGroup } from '../shared/arvore-campos-form.component';
 
@@ -42,6 +43,7 @@ const TIPOS_FOTO: TipoFotoArvore[] = ['inteira', 'folha', 'fruto', 'casca', 'flo
     ReactiveFormsModule,
     BackButtonComponent,
     ArvoreCamposFormComponent,
+    ArvoreGaleriaComponent,
   ],
   templateUrl: './arvore-moderar.component.html',
   styleUrl: './arvore-moderar.component.scss',
@@ -80,6 +82,13 @@ export class ArvoreModerarComponent implements OnInit {
   });
 
   readonly jaValidada = computed(() => this.arvore()?.status === 'validado');
+
+  /** Galeria com tipos reclassificados + base; a base nunca entra em `fotosEditaveis` (enviada ao Pl@ntNet). */
+  readonly itensGaleria = computed(() => {
+    const arvore = this.arvore();
+    return arvore ? montarItensGaleria(arvore, this.fotosEditaveis()) : [];
+  });
+  readonly semFotoBase = computed(() => !this.arvore()?.fotoBaseUrl);
 
   async ngOnInit(): Promise<void> {
     const arvore = await firstValueFrom(this.arvoresService.obterArvore$(this.id));
@@ -138,6 +147,9 @@ export class ArvoreModerarComponent implements OnInit {
   }
 
   async validar(): Promise<void> {
+    if (this.semFotoBase()) {
+      return;
+    }
     if (this.form.invalid) {
       this.form.markAllAsTouched();
       return;

@@ -8,15 +8,17 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { firstValueFrom } from 'rxjs';
 import { ArvoresService } from '../../../core/services/arvores.service';
-import { Arvore, EstadoArvore, TIPO_FOTO_ARVORE_LABEL } from '../../../core/models/arvore.model';
-import { obterFotosArvore } from '../../../core/utils/arvore-foto.util';
+import { Arvore, EstadoArvore } from '../../../core/models/arvore.model';
+import { montarItensGaleria } from '../../../core/utils/arvore-foto.util';
+import { comprimirImagem } from '../../../core/utils/imagem.util';
+import { ArvoreGaleriaComponent } from '../shared/arvore-galeria.component';
 import { BackButtonComponent } from '../../../shared/components/back-button.component';
 import { ArvoreCamposFormComponent, ArvoreCamposFormGroup } from '../shared/arvore-campos-form.component';
 
 @Component({
   selector: 'app-arvore-editar',
   standalone: true,
-  imports: [CommonModule, MatButtonModule, MatCardModule, MatIconModule, BackButtonComponent, ArvoreCamposFormComponent],
+  imports: [CommonModule, MatButtonModule, MatCardModule, MatIconModule, BackButtonComponent, ArvoreCamposFormComponent, ArvoreGaleriaComponent],
   templateUrl: './arvore-editar.component.html',
   styleUrl: './arvore-editar.component.scss',
 })
@@ -29,18 +31,22 @@ export class ArvoreEditarComponent implements OnInit {
 
   private readonly id = this.route.snapshot.paramMap.get('id')!;
 
-  protected readonly TIPO_FOTO_ARVORE_LABEL = TIPO_FOTO_ARVORE_LABEL;
-
   readonly arvore = signal<Arvore | null>(null);
   readonly carregando = signal(true);
   readonly salvando = signal(false);
   readonly excluindo = signal(false);
   readonly erro = signal<string | null>(null);
 
-  readonly fotosArvore = computed(() => {
+  readonly itensGaleria = computed(() => {
     const arvore = this.arvore();
-    return arvore ? obterFotosArvore(arvore) : [];
+    return arvore ? montarItensGaleria(arvore) : [];
   });
+
+  readonly novaFotoBase = signal<File | null>(null);
+  readonly previewNovaFotoBase = signal<string | null>(null);
+  readonly comprimindoBase = signal(false);
+  readonly salvandoBase = signal(false);
+  readonly erroBase = signal<string | null>(null);
 
   readonly form: ArvoreCamposFormGroup = this.fb.nonNullable.group({
     especie: [''],
@@ -92,6 +98,56 @@ export class ArvoreEditarComponent implements OnInit {
       this.erro.set('Não foi possível salvar as alterações. Tente novamente.');
     } finally {
       this.salvando.set(false);
+    }
+  }
+
+  async selecionarFotoBase(evento: Event): Promise<void> {
+    const input = evento.target as HTMLInputElement;
+    const arquivo = input.files?.[0] ?? null;
+    input.value = '';
+    if (!arquivo) {
+      return;
+    }
+
+    this.comprimindoBase.set(true);
+    try {
+      const comprimido = await comprimirImagem(arquivo).catch(() => arquivo);
+      this.limparNovaFotoBase();
+      this.novaFotoBase.set(comprimido);
+      this.previewNovaFotoBase.set(URL.createObjectURL(comprimido));
+    } finally {
+      this.comprimindoBase.set(false);
+    }
+  }
+
+  limparNovaFotoBase(): void {
+    const preview = this.previewNovaFotoBase();
+    if (preview) {
+      URL.revokeObjectURL(preview);
+    }
+    this.novaFotoBase.set(null);
+    this.previewNovaFotoBase.set(null);
+  }
+
+  async salvarFotoBase(): Promise<void> {
+    const arvore = this.arvore();
+    const arquivo = this.novaFotoBase();
+    if (!arvore || !arquivo) {
+      return;
+    }
+
+    this.salvandoBase.set(true);
+    this.erroBase.set(null);
+    try {
+      const url = await this.arvoresService.definirFotoBase(arvore, arquivo);
+      this.arvore.set({ ...arvore, fotoBaseUrl: url });
+      this.limparNovaFotoBase();
+      this.snackBar.open('Foto da base salva.', 'Fechar', { duration: 4000 });
+    } catch (erro) {
+      console.error('[ArvoreEditar] Falha ao salvar a foto da base', erro);
+      this.erroBase.set('Não foi possível salvar a foto da base. Tente novamente.');
+    } finally {
+      this.salvandoBase.set(false);
     }
   }
 

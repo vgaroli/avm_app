@@ -48,6 +48,19 @@ h2 {
   margin-bottom: 20px;
 }
 
+.bloco-base {
+  padding: 12px;
+  border-radius: $border-radius;
+  background: #f0fdf4;
+  border: 1px solid #bbf7d0;
+}
+
+.orientacao {
+  color: $text-light;
+  font-size: 0.85rem;
+  margin: 0 0 12px 0;
+}
+
 .foto-preview {
   width: 100%;
   max-height: 280px;

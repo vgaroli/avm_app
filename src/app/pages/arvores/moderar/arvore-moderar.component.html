@@ -14,7 +14,16 @@
         <p class="aviso">Este registro já foi validado. Você pode revisar e salvar novamente se necessário.</p>
       }
 
-      <h2>Fotos</h2>
+      <app-arvore-galeria [itens]="itensGaleria()" />
+
+      <h2>Base da árvore — não enviada ao Pl@ntNet</h2>
+      @if (arvore()!.fotoBaseUrl; as base) {
+        <img [src]="base" alt="Base da árvore" class="foto-base" />
+      } @else {
+        <p class="aviso">Este registro ainda não tem a foto da base.</p>
+      }
+
+      <h2>Fotos (reclassificar tipo)</h2>
       <div class="fotos-grid">
         @for (foto of fotosEditaveis(); track foto.url; let i = $index) {
           <div class="foto-item">
@@ -80,8 +89,12 @@
           <p class="erro">{{ erro() }}</p>
         }
 
+        @if (semFotoBase()) {
+          <p class="erro">Adicione a foto da base na edição antes de validar.</p>
+        }
+
         <div class="form-acoes">
-          <button mat-flat-button color="primary" type="button" [disabled]="validando()" (click)="validar()">
+          <button mat-flat-button color="primary" type="button" [disabled]="validando() || semFotoBase()" (click)="validar()">
             {{ validando() ? 'Validando...' : 'Validar registro' }}
           </button>
         </div>

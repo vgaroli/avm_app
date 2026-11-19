@@ -46,6 +46,10 @@ export class ArvoreNovaComponent {
 
   readonly totalFotos = computed(() => Object.keys(this.fotosPorTipo()).length);
 
+  readonly fotoBase = signal<File | null>(null);
+  readonly previewBase = signal<string | null>(null);
+  readonly comprimindoBase = signal(false);
+
   readonly statusGps = signal<StatusGps>('aguardando');
   readonly lat = signal<number | null>(null);
   readonly lng = signal<number | null>(null);
@@ -61,6 +65,7 @@ export class ArvoreNovaComponent {
   readonly podeSalvar = computed(
     () =>
       this.totalFotos() >= MINIMO_FOTOS &&
+      !!this.fotoBase() &&
       this.statusGps() === 'sucesso' &&
       this.statusPerimetro() === 'dentro' &&
       !this.enviando(),
@@ -162,10 +167,33 @@ export class ArvoreNovaComponent {
     });
   }
 
+  async selecionarFotoBase(evento: Event): Promise<void> {
+    const input = evento.target as HTMLInputElement;
+    const arquivo = input.files?.[0] ?? null;
+    input.value = '';
+    if (!arquivo) {
+      return;
+    }
+
+    this.comprimindoBase.set(true);
+    try {
+      const comprimido = await comprimirImagem(arquivo).catch(() => arquivo);
+      const anterior = this.previewBase();
+      if (anterior) {
+        URL.revokeObjectURL(anterior);
+      }
+      this.fotoBase.set(comprimido);
+      this.previewBase.set(URL.createObjectURL(comprimido));
+    } finally {
+      this.comprimindoBase.set(false);
+    }
+  }
+
   async salvar(): Promise<void> {
     const lat = this.lat();
     const lng = this.lng();
-    if (lat === null || lng === null || !this.podeSalvar()) {
+    const fotoBase = this.fotoBase();
+    if (lat === null || lng === null || !fotoBase || !this.podeSalvar()) {
       return;
     }
 
@@ -187,6 +215,7 @@ export class ArvoreNovaComponent {
           enderecoReferencia: dados.enderecoReferencia.trim() || null,
         },
         fotos,
+        fotoBase,
         lat,
         lng,
         this.precisaoGpsMetros(),

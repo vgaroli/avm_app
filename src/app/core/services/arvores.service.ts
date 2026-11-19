@@ -101,6 +101,7 @@ export class ArvoresService {
     const visitasSnap = await getDocs(this.visitasRef(arvore.id));
     const urlsFotos = [
       ...obterFotosArvore(arvore).map((foto) => foto.url),
+      ...(arvore.fotoBaseUrl ? [arvore.fotoBaseUrl] : []),
       ...visitasSnap.docs.flatMap((visita) => (visita.data() as VisitaArvore).fotos ?? []),
     ];
 
@@ -119,10 +120,39 @@ export class ArvoresService {
     await batch.commit();
   }
 
-  /** Mínimo 2 fotos, no máximo 5 (uma por TipoFotoArvore); cada `arquivo` já deve vir comprimido pelo chamador. */
+  /**
+   * Define/substitui a foto da base. O upload vai sempre para a pasta do usuário logado (a regra de create do
+   * Storage exige uid == auth.uid, e quem edita pode não ser o dono do registro). A foto antiga é apagada depois.
+   */
+  async definirFotoBase(arvore: Arvore, arquivo: File): Promise<string> {
+    const pessoa = await firstValueFrom(this.authService.currentPessoa$);
+    if (!pessoa) {
+      throw new Error('Usuário não autenticado.');
+    }
+
+    const url = await this.enviarFotoBase(pessoa.uid, arvore.id, arquivo);
+    await updateDoc(doc(this.firestore, 'arvores', arvore.id), { fotoBaseUrl: url });
+
+    if (arvore.fotoBaseUrl) {
+      await deleteObject(ref(this.storage, arvore.fotoBaseUrl)).catch((erro) =>
+        console.warn('[ArvoresService] Falha ao excluir foto da base anterior (ignorada)', erro),
+      );
+    }
+    return url;
+  }
+
+  private async enviarFotoBase(uidEditor: string, arvoreId: string, arquivo: File): Promise<string> {
+    // Mantém o padrão arvores/{uid}/{docId}/{arquivo} das regras (arvores/{uid}/{arquivo} é o legado, só leitura).
+    const fotoRef = ref(this.storage, `arvores/${uidEditor}/${arvoreId}/base-${Date.now()}.jpg`);
+    await uploadBytes(fotoRef, arquivo, { contentType: 'image/jpeg' });
+    return getDownloadURL(fotoRef);
+  }
+
+  /** Mínimo 2 fotos, no máximo 5 (uma por TipoFotoArvore); cada `arquivo` já deve vir comprimido pelo chamador. A foto da base é obrigatória e não conta no mínimo. */
   async registrarArvore(
     dados: NovaArvoreInput,
     fotos: FotoParaEnviar[],
+    fotoBase: File,
     lat: number,
     lng: number,
     precisaoGpsMetros: number | null,
@@ -148,9 +178,12 @@ export class ArvoresService {
       }),
     );
 
+    const fotoBaseUrl = await this.enviarFotoBase(pessoa.uid, docId, fotoBase);
+
     const arvore: Omit<Arvore, 'id'> = {
       uid: pessoa.uid,
       fotos: fotosEnviadas,
+      fotoBaseUrl,
       geoponto: new GeoPoint(lat, lng),
       precisaoGpsMetros,
       especie: dados.especie,
