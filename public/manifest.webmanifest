@@ -1,6 +1,6 @@
 {
-  "name": "avm_app",
-  "short_name": "avm_app",
+  "name": "AVM App",
+  "short_name": "AVM App",
   "display": "standalone",
   "scope": "./",
   "start_url": "./",
