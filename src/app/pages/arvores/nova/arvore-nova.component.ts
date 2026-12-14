@@ -1,6 +1,8 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
+import { map } from 'rxjs';
 import { FormBuilder, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
@@ -16,7 +18,11 @@ import {
 } from '../../../core/utils/gps.util';
 import { comprimirImagem } from '../../../core/utils/imagem.util';
 import { BackButtonComponent } from '../../../shared/components/back-button.component';
-import { ArvoreCamposFormComponent, ArvoreCamposFormGroup } from '../shared/arvore-campos-form.component';
+import {
+  ENDERECO_REFERENCIA_VALIDATORS,
+  ArvoreCamposFormComponent,
+  ArvoreCamposFormGroup,
+} from '../shared/arvore-campos-form.component';
 
 type StatusPerimetro = 'verificando' | 'dentro' | 'fora';
 
@@ -66,6 +72,7 @@ export class ArvoreNovaComponent {
     () =>
       this.totalFotos() >= MINIMO_FOTOS &&
       !!this.fotoBase() &&
+      this.enderecoPreenchido() &&
       this.statusGps() === 'sucesso' &&
       this.statusPerimetro() === 'dentro' &&
       !this.enviando(),
@@ -75,9 +82,14 @@ export class ArvoreNovaComponent {
     especie: [''],
     diametroCm: this.fb.control<number | null>(null),
     estado: this.fb.nonNullable.control<EstadoArvore>('saudavel', Validators.required),
-    enderecoReferencia: [''],
+    enderecoReferencia: ['', ENDERECO_REFERENCIA_VALIDATORS],
     observacoes: [''],
   });
+
+  readonly enderecoPreenchido = toSignal(
+    this.form.controls.enderecoReferencia.statusChanges.pipe(map((status) => status === 'VALID')),
+    { initialValue: false },
+  );
 
   constructor() {
     void this.capturarLocalizacao();

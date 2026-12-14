@@ -1,6 +1,6 @@
 {
   "name": "avm-app",
-  "version": "0.8.21",
+  "version": "0.8.22",
   "scripts": {
     "ng": "ng",
     "prestart": "node scripts/generate-version.js",

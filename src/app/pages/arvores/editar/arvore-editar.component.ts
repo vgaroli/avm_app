@@ -13,7 +13,11 @@ import { montarItensGaleria } from '../../../core/utils/arvore-foto.util';
 import { comprimirImagem } from '../../../core/utils/imagem.util';
 import { ArvoreGaleriaComponent } from '../shared/arvore-galeria.component';
 import { BackButtonComponent } from '../../../shared/components/back-button.component';
-import { ArvoreCamposFormComponent, ArvoreCamposFormGroup } from '../shared/arvore-campos-form.component';
+import {
+  ENDERECO_REFERENCIA_VALIDATORS,
+  ArvoreCamposFormComponent,
+  ArvoreCamposFormGroup,
+} from '../shared/arvore-campos-form.component';
 
 @Component({
   selector: 'app-arvore-editar',
@@ -52,7 +56,7 @@ export class ArvoreEditarComponent implements OnInit {
     especie: [''],
     diametroCm: this.fb.control<number | null>(null),
     estado: this.fb.nonNullable.control<EstadoArvore>('saudavel', Validators.required),
-    enderecoReferencia: [''],
+    enderecoReferencia: ['', ENDERECO_REFERENCIA_VALIDATORS],
     observacoes: [''],
   });
 

@@ -128,6 +128,9 @@
       @if (!fotoBase()) {
         <p class="erro">Falta a foto da base da árvore.</p>
       }
+      @if (!enderecoPreenchido()) {
+        <p class="erro">Falta o endereço de referência.</p>
+      }
       @if (totalFotos() < MINIMO_FOTOS) {
         <p class="erro">Faltam fotos da árvore (mínimo {{ MINIMO_FOTOS }}).</p>
       }

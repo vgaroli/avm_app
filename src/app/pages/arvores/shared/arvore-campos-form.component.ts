@@ -1,5 +1,5 @@
 import { Component, input } from '@angular/core';
-import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
+import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
@@ -12,6 +12,9 @@ export type ArvoreCamposFormGroup = FormGroup<{
   enderecoReferencia: FormControl<string>;
   observacoes: FormControl<string>;
 }>;
+
+/** Obrigatório e sem aceitar só espaços. */
+export const ENDERECO_REFERENCIA_VALIDATORS = [Validators.required, Validators.pattern(/\S/)];
 
 @Component({
   selector: 'app-arvore-campos-form',
@@ -45,7 +48,7 @@ export type ArvoreCamposFormGroup = FormGroup<{
           formControlName="enderecoReferencia"
           placeholder="Ex: Rua Domingos de Morais, 1200 (em frente)"
         />
-        <mat-hint>Opcional</mat-hint>
+        <mat-error>Informe o endereço de referência.</mat-error>
       </mat-form-field>
 
       <mat-form-field appearance="outline">
